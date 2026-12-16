@@ -1,0 +1,742 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>自訂相片物理合成遊戲</title>
+</head>
+<body style="margin:0;padding:20px;background:#120e1c;min-height:100vh;display:flex;justify-content:center;align-items:center;">
+    <div id="custom-choice-box" style="position:relative;display:flex;flex-direction:column;align-items:center;font-family:sans-serif;background:#201a30;color:#fff;padding:15px;border-radius:10px;width:340px;margin:0 auto;box-shadow:0 8px 24px rgba(0,0,0,0.6);overflow:hidden;">
+        <h2 style="margin-top:10px;margin-bottom:10px;color:#00ffcc;text-shadow:0 2px 4px rgba(0,0,0,0.5);">📸 您的自訂相片物理合成遊戲</h2>
+
+        <!-- 遊戲開始前的主題選擇頁面 -->
+        <div id="c-mode-select-page" style="width:100%;background:#161124;border:2px solid #00ffcc;border-radius:8px;padding:14px;box-sizing:border-box;margin-bottom:10px;text-align:center;">
+            <div style="font-size:15px;font-weight:bold;color:#00ffcc;margin-bottom:4px;">🎮 選擇合成主題種類</div>
+            <div style="font-size:11px;color:#bbb;margin-bottom:12px;">點擊下方任一種主題即可進入遊戲</div>
+
+            <button onclick="selectThemeAndStart('fruit')" style="display:flex;align-items:center;justify-content:space-between;width:100%;padding:11px 14px;margin-bottom:8px;border:none;border-radius:8px;background:linear-gradient(45deg, #00ffcc, #0099ff);color:#111;font-weight:bold;font-size:14px;cursor:pointer;box-shadow:0 3px 8px rgba(0,0,0,0.3);">
+                <span>🍓 第一種：水果主題</span>
+                <span style="font-size:12px;">自訂相片</span>
+            </button>
+
+            <button onclick="selectThemeAndStart('animal')" style="display:flex;align-items:center;justify-content:space-between;width:100%;padding:11px 14px;margin-bottom:8px;border:1px solid #ffeb3b;border-radius:8px;background:#2b2242;color:#fff;font-weight:bold;font-size:14px;cursor:pointer;box-shadow:0 3px 8px rgba(0,0,0,0.3);">
+                <span>🐼 第二種：動物主題 Emoji</span>
+                <span style="font-size:15px;">🐭🦊🦁🐘</span>
+            </button>
+
+            <button onclick="selectThemeAndStart('heart')" style="display:flex;align-items:center;justify-content:space-between;width:100%;padding:11px 14px;border:1px solid #ff6b9d;border-radius:8px;background:#2b2242;color:#fff;font-weight:bold;font-size:14px;cursor:pointer;box-shadow:0 3px 8px rgba(0,0,0,0.3);">
+                <span>💖 第三種：彩色愛心 Emoji</span>
+                <span style="font-size:15px;">❤️💛💙💜</span>
+            </button>
+        </div>
+
+        <!-- 遊戲主畫面 -->
+        <div id="c-game-main-page" style="display:none;width:100%;flex-direction:column;align-items:center;">
+            <button id="c-btn-choice-start" onclick="initCustomChoiceGame()" style="background:linear-gradient(45deg, #00ffcc, #0099ff);color:#111;border:none;padding:12px;width:100%;font-weight:bold;border-radius:8px;cursor:pointer;margin-bottom:10px;font-size:15px;box-shadow:0 4px 10px rgba(0,0,0,0.3);">
+                🚀 點此載入您的專屬相片並開始
+            </button>
+
+            <div style="width:100%;display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;font-size:15px;">
+                <div>得分: <span id="c-ui-score" style="color:#00ffcc;font-weight:bold;">0</span></div>
+                <div>下一顆: <span id="c-ui-next" style="color:#ffeb3b;font-weight:bold;">草莓</span></div>
+                <div style="display:flex;gap:4px;">
+                    <button onclick="backToModeSelect()" style="background:#33294d;color:#ffeb3b;border:1px solid #ffeb3b;border-radius:6px;padding:3px 7px;font-size:12px;cursor:pointer;">換主題</button>
+                    <button id="c-btn-mute" onclick="toggleGameSound()" style="background:#33294d;color:#fff;border:1px solid #00ffcc;border-radius:6px;padding:3px 8px;font-size:12px;cursor:pointer;">🔊 音效開</button>
+                </div>
+            </div>
+
+            <div style="position:relative;">
+                <canvas id="customChoiceCanvas" width="320" height="440" style="background:#0b0b10;border:3px solid #00ffcc;border-radius:8px;cursor:crosshair;outline:none;"></canvas>
+            </div>
+
+            <div id="c-order-hint" style="font-size:11px;color:#ccc;text-align:center;margin-top:10px;line-height:1.5;">
+                <span style="color:#00ffcc;font-weight:bold;">🍎 自訂物理相片升級順序（完整不裁切版）：</span><br>
+                草莓 ➔ 青花菜 ➔ 檸檬 ➔ 鳳梨 ➔ 芒果 ➔ 橘子 ➔ 蘋果 ➔ 👑大西瓜<br>
+                <span style="color:#ffeb3b;">⚠️ 芒果合成射出 🧨（碰地板死）；兩顆 🧨 相撞消除半徑 30 水果，其餘不動！</span>
+            </div>
+        </div>
+
+        <div id="c-died-overlay" style="display:none;position:fixed;inset:0;width:100vw;height:100vh;background:rgba(130,0,0,0.92);justify-content:center;align-items:center;flex-direction:column;z-index:9999;">
+            <h1 style="color:#fff;font-size:72px;margin:0;font-weight:900;letter-spacing:6px;text-shadow:0 6px 18px rgba(0,0,0,0.85);">你死了</h1>
+            <p style="color:#ffeb3b;font-size:24px;margin-top:16px;font-weight:bold;" id="c-died-score">最終得分: 0</p>
+            <button onclick="restartCustomChoiceGame()" style="background:#fff;color:#8b0000;border:none;padding:12px 28px;border-radius:26px;font-weight:bold;font-size:18px;cursor:pointer;margin-top:24px;box-shadow:0 6px 14px rgba(0,0,0,0.45);">重新開始</button>
+        </div>
+    </div>
+
+    <script>
+    (function() {
+        // 如需內嵌圖片，可將各水果的 data:image/png;base64,... 或圖片路徑填入下方字串
+        const base64Data = {
+            strawberry: "",
+            lemon: "",
+            apple: "",
+            orange: "",
+            mango: "",
+            broccoli: "",
+            pineapple: "",
+            watermelon: ""
+        };
+
+        const cvs = document.getElementById('customChoiceCanvas');
+        const ctx = cvs.getContext('2d');
+        const diedOverlay = document.getElementById('c-died-overlay');
+        const muteBtn = document.getElementById('c-btn-mute');
+        const modeSelectPage = document.getElementById('c-mode-select-page');
+        const gameMainPage = document.getElementById('c-game-main-page');
+        const orderHint = document.getElementById('c-order-hint');
+        const RAPID_SHOT_INTERVAL_MS = 400;
+        const SPAWN_Y = 24;
+        const DANGER_LINE_Y = 60;
+        const SPECIAL_EMOJI = '🧨';
+        const SPECIAL_RADIUS = 20;
+        const BOMB_BLAST_RADIUS = 30;
+
+        let score = 0, isReady = false, isMouseDown = false, lastShotTime = 0, lastBumpSoundTime = 0, balls = [], particles = [], isDead = false;
+        let mouseX = 160, mouseY = 220;
+        let curType = 0, nextType = 0;
+        let soundEnabled = true;
+        let audioCtx = null;
+        let currentMode = 'fruit';
+
+        function ensureAudioContext() {
+            if (!soundEnabled) return null;
+            if (!audioCtx) {
+                const AudioContextClass = window.AudioContext || window.webkitAudioContext;
+                if (AudioContextClass) audioCtx = new AudioContextClass();
+            }
+            if (audioCtx && audioCtx.state === 'suspended') audioCtx.resume().catch(() => {});
+            return audioCtx;
+        }
+
+        function playTone(freqStart, freqEnd, duration, type = 'sine', volume = 0.12, delay = 0) {
+            const ctxAudio = ensureAudioContext();
+            if (!ctxAudio) return;
+            const now = ctxAudio.currentTime + delay;
+            const osc = ctxAudio.createOscillator();
+            const gain = ctxAudio.createGain();
+            osc.type = type;
+            osc.frequency.setValueAtTime(freqStart, now);
+            if (freqEnd !== freqStart) osc.frequency.exponentialRampToValueAtTime(Math.max(20, freqEnd), now + duration);
+            gain.gain.setValueAtTime(0.0001, now);
+            gain.gain.linearRampToValueAtTime(volume, now + 0.012);
+            gain.gain.exponentialRampToValueAtTime(0.0001, now + duration);
+            osc.connect(gain);
+            gain.connect(ctxAudio.destination);
+            osc.start(now);
+            osc.stop(now + duration + 0.02);
+        }
+
+        function playShootSound() { playTone(320, 560, 0.11, 'triangle', 0.11); }
+
+        function playBumpSound(intensity = 1) {
+            const nowMs = Date.now();
+            if (nowMs - lastBumpSoundTime < 90) return;
+            lastBumpSoundTime = nowMs;
+            playTone(150, 85, 0.07, 'sine', 0.06 * Math.min(1.5, Math.max(0.3, intensity)));
+        }
+
+        function playMergeSound(newLevel) {
+            const baseFreq = 392 + newLevel * 45;
+            playTone(baseFreq, baseFreq * 1.25, 0.14, 'sine', 0.13, 0);
+            playTone(baseFreq * 1.25, baseFreq * 1.5, 0.18, 'triangle', 0.11, 0.07);
+        }
+
+        function playBombClearSound() {
+            playTone(180, 55, 0.22, 'sawtooth', 0.14, 0);
+            playTone(120, 40, 0.26, 'square', 0.08, 0.04);
+        }
+
+        function playGameOverSound() {
+            playTone(340, 220, 0.22, 'sawtooth', 0.09, 0);
+            playTone(220, 110, 0.35, 'sawtooth', 0.09, 0.18);
+        }
+
+        window.toggleGameSound = function() {
+            soundEnabled = !soundEnabled;
+            if (soundEnabled) {
+                muteBtn.innerText = "🔊 音效開";
+                ensureAudioContext();
+                playTone(520, 660, 0.08, 'sine', 0.08);
+            } else {
+                muteBtn.innerText = "🔇 靜音";
+            }
+        };
+
+        function triggerGameOver() {
+            if (isDead) return;
+            isDead = true;
+            isMouseDown = false;
+            balls = [];
+            playGameOverSound();
+            setTimeout(() => {
+                document.getElementById('c-died-score').innerText = "最終得分: " + score;
+                diedOverlay.style.display = 'flex';
+            }, 300);
+        }
+
+        const baseSpecs = [
+            { name: '草莓', key: 'strawberry', radius: 14, color: '#e74c3c', score: 2, animalEmoji: '🐭', animalName: '小鼠', heartEmoji: '❤️', heartName: '紅心' },
+            { name: '青花菜', key: 'broccoli', radius: 17, color: '#2ecc71', score: 4, animalEmoji: '🐥', animalName: '小雞', heartEmoji: '🧡', heartName: '橙心' },
+            { name: '檸檬', key: 'lemon', radius: 21, color: '#f1c40f', score: 6, animalEmoji: '🐸', animalName: '青蛙', heartEmoji: '💛', heartName: '黃心' },
+            { name: '鳳梨', key: 'pineapple', radius: 40, color: '#e67e22', score: 8, animalEmoji: '🦊', animalName: '狐狸', heartEmoji: '💚', heartName: '綠心' },
+            { name: '芒果', key: 'mango', radius: 55, color: '#f39c12', score: 10, animalEmoji: '🐼', animalName: '熊貓', heartEmoji: '🩵', heartName: '藍綠心' },
+            { name: '橘子', key: 'orange', radius: 70, color: '#e67e22', score: 15, animalEmoji: '🦁', animalName: '獅子', heartEmoji: '💙', heartName: '藍心' },
+            { name: '蘋果', key: 'apple', radius: 78, color: '#c0392b', score: 20, animalEmoji: '🐻', animalName: '小熊', heartEmoji: '💜', heartName: '紫心' },
+            { name: '大西瓜', key: 'watermelon', radius: 88, color: '#27ae60', score: 30, animalEmoji: '🐘', animalName: '大象', heartEmoji: '🩷', heartName: '粉心' }
+        ];
+
+        function getActiveTheme() {
+            return baseSpecs.map(item => {
+                if (currentMode === 'animal') {
+                    return { name: item.animalName, emoji: item.animalEmoji, key: item.key, radius: item.radius, color: item.color, score: item.score };
+                }
+                if (currentMode === 'heart') {
+                    return { name: item.heartName, emoji: item.heartEmoji, key: item.key, radius: item.radius, color: item.color, score: item.score };
+                }
+                return { name: item.name, emoji: null, key: item.key, radius: item.radius, color: item.color, score: item.score };
+            });
+        }
+
+        let customTheme = getActiveTheme();
+
+        function updateOrderHint() {
+            if (currentMode === 'animal') {
+                orderHint.innerHTML = `
+                    <span style="color:#00ffcc;font-weight:bold;">🐼 動物主題 Emoji 升級順序：</span><br>
+                    🐭 ➔ 🐥 ➔ 🐸 ➔ 🦊 ➔ 🐼 ➔ 🦁 ➔ 🐻 ➔ 🐘<br>
+                    <span style="color:#ffeb3b;">⚠️ 🐼 合成射出 🧨（碰地板死）；兩顆 🧨 相撞消除半徑 30，其餘不動！</span><br>
+                    <span style="color:#a8ff78;">🐥 碰地 +1 分、🐼 合成額外 +25 分、🐘 登場額外 +88 分！</span>
+                `;
+            } else if (currentMode === 'heart') {
+                orderHint.innerHTML = `
+                    <span style="color:#00ffcc;font-weight:bold;">💖 彩色愛心 Emoji 升級順序：</span><br>
+                    ❤️ ➔ 🧡 ➔ 💛 ➔ 💚 ➔ 🩵 ➔ 💙 ➔ 💜 ➔ 🩷<br>
+                    <span style="color:#ffeb3b;">⚠️ 🩵 合成射出 🧨（碰地板死）；兩顆 🧨 相撞消除半徑 30，其餘不動！</span><br>
+                    <span style="color:#ff9ebb;">💘 每次合成額外 +7 分、發射 30% 機率 +3 分、🩷 登場額外 +99 分！</span>
+                `;
+            } else {
+                orderHint.innerHTML = `
+                    <span style="color:#00ffcc;font-weight:bold;">🍎 自訂物理相片升級順序（完整不裁切版）：</span><br>
+                    草莓 ➔ 青花菜 ➔ 檸檬 ➔ 鳳梨 ➔ 芒果 ➔ 橘子 ➔ 蘋果 ➔ 👑大西瓜<br>
+                    <span style="color:#ffeb3b;">⚠️ 芒果合成射出 🧨（碰地板死）；兩顆 🧨 相撞消除半徑 30 水果，其餘不動！</span>
+                `;
+            }
+        }
+
+        const loadedImages = [];
+        let imagesLoadedCount = 0;
+
+        function preloadImages(callback) {
+            imagesLoadedCount = 0;
+            baseSpecs.forEach((item, index) => {
+                const img = new Image();
+                img.src = base64Data[item.key] || "";
+                img.onload = () => {
+                    imagesLoadedCount++;
+                    if (imagesLoadedCount === baseSpecs.length) callback();
+                };
+                img.onerror = () => {
+                    imagesLoadedCount++;
+                    if (imagesLoadedCount === baseSpecs.length) callback();
+                };
+                loadedImages[index] = img;
+            });
+        }
+
+        function startCurrentThemePlay() {
+            customTheme = getActiveTheme();
+            updateOrderHint();
+            const btn = document.getElementById('c-btn-choice-start');
+            if (currentMode === 'fruit') {
+                preloadImages(() => {
+                    isReady = true;
+                    cvs.focus();
+                    btn.style.display = 'block';
+                    btn.innerText = "🟢 點此重新開始";
+                    btn.style.background = "#2ecc71";
+                    btn.style.color = "#fff";
+                    restartCustomChoiceGame();
+                });
+            } else {
+                btn.style.display = 'none';
+                isReady = true;
+                cvs.focus();
+                restartCustomChoiceGame();
+            }
+        }
+
+        window.selectThemeAndStart = function(mode) {
+            currentMode = mode;
+            modeSelectPage.style.display = 'none';
+            gameMainPage.style.display = 'flex';
+            ensureAudioContext();
+            startCurrentThemePlay();
+        };
+
+        window.backToModeSelect = function() {
+            isReady = false;
+            isMouseDown = false;
+            isDead = false;
+            balls = [];
+            particles = [];
+            diedOverlay.style.display = 'none';
+            gameMainPage.style.display = 'none';
+            modeSelectPage.style.display = 'block';
+        };
+
+        function getClampedShooterX(radius) {
+            return Math.max(radius, Math.min(320 - radius, mouseX));
+        }
+
+        function getAimAngle(spawnX) {
+            let angle = Math.atan2(Math.max(SPAWN_Y + 20, mouseY) - SPAWN_Y, mouseX - spawnX);
+            if (angle < 0.25) angle = 0.25;
+            if (angle > Math.PI - 0.25) angle = Math.PI - 0.25;
+            return angle;
+        }
+
+        function spawnSpecialEmojiBall(now) {
+            if (isDead || !isReady) return;
+            playShootSound();
+            const spawnX = getClampedShooterX(SPECIAL_RADIUS);
+            const angle = getAimAngle(spawnX);
+            const initVx = Math.cos(angle) * 4.8;
+            const initVy = Math.sin(angle) * 4.8;
+            balls.push({
+                x: spawnX,
+                y: SPAWN_Y,
+                vx: initVx,
+                vy: initVy,
+                angle: 0,
+                angularVel: 0,
+                mass: SPECIAL_RADIUS * SPECIAL_RADIUS * 1.6,
+                radius: SPECIAL_RADIUS,
+                color: '#ff4d4d',
+                level: -1,
+                isSpecialEmoji: true,
+                emoji: SPECIAL_EMOJI,
+                born: now,
+                settled: false,
+                belowDangerLine: true
+            });
+        }
+
+        cvs.addEventListener('mousemove', (e) => {
+            if (isDead) return;
+            const r = cvs.getBoundingClientRect();
+            mouseX = e.clientX - r.left;
+            mouseY = e.clientY - r.top;
+        });
+
+        function fireBall(now) {
+            if (isDead || !isReady) return;
+            ensureAudioContext();
+            playShootSound();
+
+            const lvl = customTheme[curType];
+            const spawnX = getClampedShooterX(lvl.radius);
+            const angle = getAimAngle(spawnX);
+
+            const launchSpeed = (currentMode === 'animal' && curType === 1) ? 5.6 : 4.5;
+            const initVx = Math.cos(angle) * launchSpeed;
+            const initVy = Math.sin(angle) * launchSpeed;
+            const mass = lvl.radius * lvl.radius * 1.6;
+            balls.push({
+                x: spawnX, y: SPAWN_Y,
+                vx: initVx, vy: initVy,
+                angle: 0,
+                angularVel: 0,
+                mass: mass,
+                radius: lvl.radius, color: lvl.color, level: curType,
+                isSpecialEmoji: false,
+                born: now,
+                settled: false,
+                belowDangerLine: false,
+                chickScored: false
+            });
+
+            if (currentMode === 'heart' && Math.random() < 0.3) {
+                score += 3;
+            }
+
+            curType = nextType;
+            nextType = Math.floor(Math.random() * 3);
+            lastShotTime = now;
+            updateUI();
+        }
+
+        cvs.addEventListener('mousedown', (e) => {
+            if (isDead || !isReady) return;
+            const r = cvs.getBoundingClientRect();
+            mouseX = e.clientX - r.left;
+            mouseY = e.clientY - r.top;
+            isMouseDown = true;
+            const now = Date.now();
+            if (now - lastShotTime >= RAPID_SHOT_INTERVAL_MS) fireBall(now);
+        });
+
+        window.addEventListener('mouseup', () => { isMouseDown = false; });
+        cvs.addEventListener('mouseleave', () => { isMouseDown = false; });
+
+        window.initCustomChoiceGame = function() {
+            ensureAudioContext();
+            startCurrentThemePlay();
+        };
+
+        window.restartCustomChoiceGame = function() {
+            customTheme = getActiveTheme();
+            score = 0; balls = []; particles = []; isDead = false; isMouseDown = false; lastShotTime = 0;
+            diedOverlay.style.display = 'none';
+            curType = 0; nextType = Math.floor(Math.random() * 3);
+            updateUI();
+        };
+
+        function updateUI() {
+            document.getElementById('c-ui-score').innerText = score;
+            const nxt = customTheme[nextType];
+            document.getElementById('c-ui-next').innerText = nxt.emoji ? `${nxt.emoji} ${nxt.name}` : nxt.name;
+        }
+
+        function updatePhysics() {
+            if (!isReady || isDead) return;
+            const now = Date.now();
+
+            if (isMouseDown && now - lastShotTime >= RAPID_SHOT_INTERVAL_MS) fireBall(now);
+
+            for (let i = 0; i < balls.length; i++) {
+                const b = balls[i];
+                const weightFactor = 1 + Math.min(0.65, b.radius / 130);
+                b.vy += 0.5 * weightFactor;
+                b.x += b.vx;
+                b.y += b.vy;
+                b.angle += b.angularVel;
+
+                if (b.x - b.radius < 0) {
+                    b.x = b.radius;
+                    b.vx = 0;
+                    b.angularVel *= 0.3;
+                }
+                if (b.x + b.radius > 320) {
+                    b.x = 320 - b.radius;
+                    b.vx = 0;
+                    b.angularVel *= 0.3;
+                }
+                if (b.y + b.radius > 440) {
+                    b.y = 440 - b.radius;
+                    if (b.isSpecialEmoji) {
+                        triggerGameOver();
+                        return;
+                    }
+                    if (currentMode === 'animal' && b.level === 1 && !b.chickScored) {
+                        b.chickScored = true;
+                        score += 1;
+                        updateUI();
+                    }
+                    if (b.vy > 8.5) playBumpSound(b.vy / 12);
+                    b.vy = 0;
+                    b.settled = true;
+                    b.vx *= 0.52;
+                    if (Math.abs(b.vx) < 0.08) b.vx = 0;
+                    const targetAngVel = (b.vx / Math.max(40, b.radius)) * 0.008;
+                    b.angularVel = b.angularVel * 0.3 + targetAngVel * 0.7;
+                    if (Math.abs(b.vx) < 0.25) b.angularVel *= 0.4;
+                    if (Math.abs(b.angularVel) < 0.0008) b.angularVel = 0;
+                } else {
+                    b.vx *= 0.84;
+                    b.vy *= 0.985;
+                    if (Math.abs(b.vx) < 0.05) b.vx = 0;
+                    b.angularVel *= 0.65;
+                    if (Math.abs(b.angularVel) < 0.0008) b.angularVel = 0;
+                }
+
+                if (b.y - b.radius >= DANGER_LINE_Y + 4 || now - b.born > 1200) {
+                    b.belowDangerLine = true;
+                }
+            }
+
+            const bombClearIndices = new Set();
+            for (let i = 0; i < balls.length; i++) {
+                for (let j = i + 1; j < balls.length; j++) {
+                    const b1 = balls[i], b2 = balls[j];
+                    if (!b1.isSpecialEmoji || !b2.isSpecialEmoji) continue;
+                    const dist = Math.hypot(b2.x - b1.x, b2.y - b1.y);
+                    if (dist <= b1.radius + b2.radius + 2) {
+                        const cx = (b1.x + b2.x) / 2;
+                        const cy = (b1.y + b2.y) / 2;
+                        for (let k = 0; k < balls.length; k++) {
+                            const target = balls[k];
+                            const dToCenter = Math.hypot(target.x - cx, target.y - cy);
+                            if (dToCenter <= BOMB_BLAST_RADIUS + target.radius) {
+                                bombClearIndices.add(k);
+                            }
+                        }
+                    }
+                }
+            }
+
+            if (bombClearIndices.size > 0) {
+                playBombClearSound();
+                Array.from(bombClearIndices).sort((a, b) => b - a).forEach(idx => {
+                    const dead = balls[idx];
+                    if (!dead.isSpecialEmoji && customTheme[dead.level]) {
+                        score += customTheme[dead.level].score * 2;
+                    }
+                    for (let k = 0; k < 10; k++) {
+                        particles.push({
+                            x: dead.x, y: dead.y,
+                            vx: (Math.random() - 0.5) * 5, vy: (Math.random() - 0.5) * 5,
+                            color: dead.isSpecialEmoji ? '#ffeb3b' : dead.color,
+                            radius: 2.5, alpha: 1.0, decay: 0.04
+                        });
+                    }
+                    balls.splice(idx, 1);
+                });
+                updateUI();
+            } else {
+                for (let iter = 0; iter < 4; iter++) {
+                    for (let i = 0; i < balls.length; i++) {
+                        for (let j = i + 1; j < balls.length; j++) {
+                            let b1 = balls[i], b2 = balls[j];
+                            let dx = b2.x - b1.x, dy = b2.y - b1.y;
+                            let dist = Math.hypot(dx, dy);
+                            let minDist = b1.radius + b2.radius;
+                            if (dist < minDist && dist > 0.0001) {
+                                if (b1.settled || b2.settled) {
+                                    if (b1.y > b2.y) b1.settled = true;
+                                    if (b2.y > b1.y) b2.settled = true;
+                                }
+                                let overlap = minDist - dist;
+                                let nx = dx / dist, ny = dy / dist;
+                                let m1 = b1.mass || (b1.radius * b1.radius * 1.6);
+                                let m2 = b2.mass || (b2.radius * b2.radius * 1.6);
+                                let totalM = m1 + m2;
+                                let w1 = m2 / totalM;
+                                let w2 = m1 / totalM;
+
+                                let softOverlap = overlap * 0.65;
+                                let move1x = -nx * softOverlap * w1;
+                                let move1y = -ny * softOverlap * w1;
+                                let move2x = nx * softOverlap * w2;
+                                let move2y = ny * softOverlap * w2;
+
+                                if (b1.y > b2.y && move1y < 0) move1y *= 0.08;
+                                if (b2.y > b1.y && move2y < 0) move2y *= 0.08;
+
+                                b1.x += move1x;
+                                b1.y += move1y;
+                                b2.x += move2x;
+                                b2.y += move2y;
+
+                                if (b1.x - b1.radius < 0) b1.x = b1.radius;
+                                if (b1.x + b1.radius > 320) b1.x = 320 - b1.radius;
+                                if (b2.x - b2.radius < 0) b2.x = b2.radius;
+                                if (b2.x + b2.radius > 320) b2.x = 320 - b2.radius;
+                                if (b1.y + b1.radius > 440) { b1.y = 440 - b1.radius; if (b1.vy < 0) b1.vy = 0; }
+                                if (b2.y + b2.radius > 440) { b2.y = 440 - b2.radius; if (b2.vy < 0) b2.vy = 0; }
+
+                                if (iter === 0) {
+                                    let p = nx * (b1.vx - b2.vx) + ny * (b1.vy - b2.vy);
+                                    if (p > 0) {
+                                        if (p > 8) playBumpSound(p / 12);
+                                        let absorb = 0.85;
+                                        b1.vx -= nx * p * w1 * absorb;
+                                        b1.vy -= ny * p * w1 * absorb;
+                                        b2.vx += nx * p * w2 * absorb;
+                                        b2.vy += ny * p * w2 * absorb;
+
+                                        if (b1.y > b2.y && b1.vy < 0) b1.vy = 0;
+                                        if (b2.y > b1.y && b2.vy < 0) b2.vy = 0;
+
+                                        b1.vx *= 0.55;
+                                        b1.vy *= 0.75;
+                                        b2.vx *= 0.55;
+                                        b2.vy *= 0.75;
+
+                                        const tx = -ny, ty = nx;
+                                        const relTangent = (b1.vx - b2.vx) * tx + (b1.vy - b2.vy) * ty;
+                                        b1.angularVel += Math.max(-0.005, Math.min(0.005, (relTangent * 0.0002) / Math.max(28, b1.radius)));
+                                        b2.angularVel -= Math.max(-0.005, Math.min(0.005, (relTangent * 0.0002) / Math.max(28, b2.radius)));
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+
+            let mergedIndices = new Set();
+            let newBallToSpawn = null;
+            let spawnedFromBombTriggerMerge = false;
+
+            for (let i = 0; i < balls.length; i++) {
+                if (mergedIndices.has(i)) continue;
+                for (let j = i + 1; j < balls.length; j++) {
+                    if (mergedIndices.has(j)) continue;
+                    let b1 = balls[i], b2 = balls[j];
+                    if (b1.isSpecialEmoji || b2.isSpecialEmoji || b1.level < 0 || b2.level < 0) continue;
+                    if (b1.level !== b2.level || now - b1.born < 350 || now - b2.born < 350) continue;
+                    let dist = Math.hypot(b2.x - b1.x, b2.y - b1.y);
+                    if (dist <= b1.radius + b2.radius + 3) {
+                        mergedIndices.add(i); mergedIndices.add(j);
+                        const cx = (b1.x + b2.x) / 2, cy = (b1.y + b2.y) / 2;
+                        score += customTheme[b1.level].score * 5;
+
+                        if (currentMode === 'heart') {
+                            score += 7;
+                        }
+
+                        playMergeSound(Math.min(b1.level + 1, customTheme.length - 1));
+                        if (customTheme[b1.level] && customTheme[b1.level].key === 'mango') {
+                            spawnedFromBombTriggerMerge = true;
+                            if (currentMode === 'animal') {
+                                score += 25;
+                            }
+                        }
+                        if (b1.level < customTheme.length - 1) {
+                            newBallToSpawn = {
+                                x: cx, y: cy,
+                                vx: (b1.vx + b2.vx) * 0.05, vy: 0,
+                                angularVel: 0,
+                                level: b1.level + 1
+                            };
+                        }
+                        break;
+                    }
+                }
+                if (newBallToSpawn) break;
+            }
+
+            if (mergedIndices.size > 0) {
+                Array.from(mergedIndices).sort((x, y) => y - x).forEach(idx => {
+                    let dead = balls[idx];
+                    for (let k = 0; k < 8; k++) {
+                        particles.push({
+                            x: dead.x, y: dead.y, vx: (Math.random() - 0.5) * 4, vy: (Math.random() - 0.5) * 4,
+                            color: dead.color, radius: 2.2, alpha: 1.0, decay: 0.04
+                        });
+                    }
+                    balls.splice(idx, 1);
+                });
+                if (newBallToSpawn) {
+                    const info = customTheme[newBallToSpawn.level];
+                    if (newBallToSpawn.level === customTheme.length - 1) {
+                        if (currentMode === 'animal') score += 88;
+                        if (currentMode === 'heart') score += 99;
+                    }
+                    balls.push({
+                        x: newBallToSpawn.x, y: newBallToSpawn.y,
+                        vx: newBallToSpawn.vx, vy: newBallToSpawn.vy,
+                        angle: 0, angularVel: 0,
+                        mass: info.radius * info.radius * 1.6,
+                        radius: info.radius, color: info.color, level: newBallToSpawn.level,
+                        isSpecialEmoji: false,
+                        chickScored: false,
+                        born: Date.now(),
+                        settled: newBallToSpawn.y + info.radius >= 438,
+                        belowDangerLine: newBallToSpawn.y - info.radius >= DANGER_LINE_Y
+                    });
+                }
+                if (spawnedFromBombTriggerMerge) {
+                    spawnSpecialEmojiBall(Date.now());
+                }
+                updateUI();
+            }
+
+            for (let i = particles.length - 1; i >= 0; i--) {
+                let p = particles[i];
+                p.x += p.vx; p.y += p.vy; p.alpha -= p.decay;
+                if (p.alpha <= 0) particles.splice(i, 1);
+            }
+
+            for (let i = 0; i < balls.length; i++) {
+                const b = balls[i];
+                if (!b.isSpecialEmoji && !isDead && b.belowDangerLine && now - b.born > 800 && (b.y - b.radius) < DANGER_LINE_Y) {
+                    triggerGameOver();
+                    return;
+                }
+            }
+        }
+
+        function drawBallImageOrFallback(bOrTheme, x, y, radius, angle = 0, alpha = 1) {
+            ctx.save();
+            ctx.globalAlpha = alpha;
+            ctx.translate(x, y);
+            ctx.rotate(angle);
+            if (bOrTheme.isSpecialEmoji) {
+                ctx.font = `${Math.round(radius * 1.5)}px sans-serif`;
+                ctx.textAlign = 'center';
+                ctx.textBaseline = 'middle';
+                ctx.fillText(bOrTheme.emoji || SPECIAL_EMOJI, 0, 0);
+                ctx.restore();
+                return;
+            }
+            const levelIndex = typeof bOrTheme.level === 'number' ? bOrTheme.level : curType;
+            const themeItem = customTheme[levelIndex];
+            if (themeItem && themeItem.emoji) {
+                ctx.font = `${Math.round(radius * 1.65)}px sans-serif`;
+                ctx.textAlign = 'center';
+                ctx.textBaseline = 'middle';
+                ctx.fillText(themeItem.emoji, 0, 0);
+                ctx.restore();
+                return;
+            }
+            const img = loadedImages[levelIndex];
+            if (img && img.src !== "") {
+                const fullSize = radius * 2;
+                ctx.drawImage(img, -(fullSize / 2), -(fullSize / 2), fullSize, fullSize);
+            } else {
+                ctx.fillStyle = '#fff';
+                ctx.font = `bold ${radius}px sans-serif`;
+                ctx.textAlign = 'center';
+                ctx.textBaseline = 'middle';
+                ctx.fillText(customTheme[levelIndex].name[0], 0, 0);
+            }
+            ctx.restore();
+        }
+
+        function render() {
+            ctx.clearRect(0, 0, 320, 440);
+            ctx.strokeStyle = 'rgba(0, 255, 204, 0.45)';
+            ctx.lineWidth = 2.5;
+            ctx.beginPath(); ctx.moveTo(0, DANGER_LINE_Y); ctx.lineTo(320, DANGER_LINE_Y); ctx.stroke();
+
+            if (isReady && !isDead) {
+                const curLvl = customTheme[curType];
+                const shooterX = getClampedShooterX(curLvl.radius);
+                const aimAngle = getAimAngle(shooterX);
+
+                ctx.save();
+                ctx.strokeStyle = 'rgba(255, 235, 59, 0.45)';
+                ctx.setLineDash([5, 5]);
+                ctx.lineWidth = 1.5;
+                ctx.beginPath();
+                ctx.moveTo(shooterX, SPAWN_Y);
+                ctx.lineTo(shooterX + Math.cos(aimAngle) * 75, SPAWN_Y + Math.sin(aimAngle) * 75);
+                ctx.stroke();
+                ctx.restore();
+
+                drawBallImageOrFallback({ level: curType }, shooterX, SPAWN_Y, curLvl.radius, 0, 0.92);
+            }
+
+            balls.forEach(b => {
+                drawBallImageOrFallback(b, b.x, b.y, b.radius, b.angle || 0, 1);
+            });
+
+            particles.forEach(p => {
+                ctx.fillStyle = p.color;
+                ctx.globalAlpha = p.alpha;
+                ctx.beginPath(); ctx.arc(p.x, p.y, p.radius || 2, 0, Math.PI * 2); ctx.fill();
+                ctx.globalAlpha = 1.0;
+            });
+        }
+
+        function gameLoop() {
+            updatePhysics();
+            render();
+            requestAnimationFrame(gameLoop);
+        }
+        gameLoop();
+    })();
+    </script>
+</body>
+</html>
