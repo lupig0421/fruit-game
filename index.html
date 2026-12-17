@@ -3,29 +3,29 @@
 <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>自訂相片物理合成遊戲</title>
+    <title>合成遊戲</title>
 </head>
 <body style="margin:0;padding:20px;background:#120e1c;min-height:100vh;display:flex;justify-content:center;align-items:center;">
     <div id="custom-choice-box" style="position:relative;display:flex;flex-direction:column;align-items:center;font-family:sans-serif;background:#201a30;color:#fff;padding:15px;border-radius:10px;width:340px;margin:0 auto;box-shadow:0 8px 24px rgba(0,0,0,0.6);overflow:hidden;">
-        <h2 style="margin-top:10px;margin-bottom:10px;color:#00ffcc;text-shadow:0 2px 4px rgba(0,0,0,0.5);">📸 您的自訂相片物理合成遊戲</h2>
+        <h2 style="margin-top:10px;margin-bottom:10px;color:#00ffcc;text-shadow:0 2px 4px rgba(0,0,0,0.5);">📸 合成遊戲</h2>
 
         <!-- 遊戲開始前的主題選擇頁面 -->
         <div id="c-mode-select-page" style="width:100%;background:#161124;border:2px solid #00ffcc;border-radius:8px;padding:14px;box-sizing:border-box;margin-bottom:10px;text-align:center;">
-            <div style="font-size:15px;font-weight:bold;color:#00ffcc;margin-bottom:4px;">🎮 選擇合成主題種類</div>
+            <div style="font-size:15px;font-weight:bold;color:#00ffcc;margin-bottom:4px;">🎮選擇合成主題種類</div>
             <div style="font-size:11px;color:#bbb;margin-bottom:12px;">點擊下方任一種主題即可進入遊戲</div>
 
             <button onclick="selectThemeAndStart('fruit')" style="display:flex;align-items:center;justify-content:space-between;width:100%;padding:11px 14px;margin-bottom:8px;border:none;border-radius:8px;background:linear-gradient(45deg, #00ffcc, #0099ff);color:#111;font-weight:bold;font-size:14px;cursor:pointer;box-shadow:0 3px 8px rgba(0,0,0,0.3);">
-                <span>🍓 第一種：水果主題</span>
+                <span>水果主題</span>
                 <span style="font-size:12px;">自訂相片</span>
             </button>
 
             <button onclick="selectThemeAndStart('animal')" style="display:flex;align-items:center;justify-content:space-between;width:100%;padding:11px 14px;margin-bottom:8px;border:1px solid #ffeb3b;border-radius:8px;background:#2b2242;color:#fff;font-weight:bold;font-size:14px;cursor:pointer;box-shadow:0 3px 8px rgba(0,0,0,0.3);">
-                <span>🐼 第二種：動物主題 Emoji</span>
+                <span>動物主題</span>
                 <span style="font-size:15px;">🐭🦊🦁🐘</span>
             </button>
 
             <button onclick="selectThemeAndStart('heart')" style="display:flex;align-items:center;justify-content:space-between;width:100%;padding:11px 14px;border:1px solid #ff6b9d;border-radius:8px;background:#2b2242;color:#fff;font-weight:bold;font-size:14px;cursor:pointer;box-shadow:0 3px 8px rgba(0,0,0,0.3);">
-                <span>💖 第三種：彩色愛心 Emoji</span>
+                <span>彩色愛心</span>
                 <span style="font-size:15px;">❤️💛💙💜</span>
             </button>
         </div>
@@ -33,7 +33,7 @@
         <!-- 遊戲主畫面 -->
         <div id="c-game-main-page" style="display:none;width:100%;flex-direction:column;align-items:center;">
             <button id="c-btn-choice-start" onclick="initCustomChoiceGame()" style="background:linear-gradient(45deg, #00ffcc, #0099ff);color:#111;border:none;padding:12px;width:100%;font-weight:bold;border-radius:8px;cursor:pointer;margin-bottom:10px;font-size:15px;box-shadow:0 4px 10px rgba(0,0,0,0.3);">
-                🚀 點此載入您的專屬相片並開始
+                點此載入並開始
             </button>
 
             <div style="width:100%;display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;font-size:15px;">
@@ -50,9 +50,9 @@
             </div>
 
             <div id="c-order-hint" style="font-size:11px;color:#ccc;text-align:center;margin-top:10px;line-height:1.5;">
-                <span style="color:#00ffcc;font-weight:bold;">🍎 自訂物理相片升級順序（完整不裁切版）：</span><br>
+                <span style="color:#00ffcc;font-weight:bold;">水果升級順序：</span><br>
                 草莓 ➔ 青花菜 ➔ 檸檬 ➔ 鳳梨 ➔ 芒果 ➔ 橘子 ➔ 蘋果 ➔ 👑大西瓜<br>
-                <span style="color:#ffeb3b;">⚠️ 芒果合成射出 🧨（碰地板死）；兩顆 🧨 相撞消除半徑 30 水果，其餘不動！</span>
+                <span style="color:#ffeb3b;">⚠️當🧨出現碰地板將失敗！；兩顆🧨相撞消除周圍水果！</span>
             </div>
         </div>
 
@@ -195,23 +195,23 @@
         function updateOrderHint() {
             if (currentMode === 'animal') {
                 orderHint.innerHTML = `
-                    <span style="color:#00ffcc;font-weight:bold;">🐼 動物主題 Emoji 升級順序：</span><br>
+                    <span style="color:#00ffcc;font-weight:bold;">動物升級順序：</span><br>
                     🐭 ➔ 🐥 ➔ 🐸 ➔ 🦊 ➔ 🐼 ➔ 🦁 ➔ 🐻 ➔ 🐘<br>
-                    <span style="color:#ffeb3b;">⚠️ 🐼 合成射出 🧨（碰地板死）；兩顆 🧨 相撞消除半徑 30，其餘不動！</span><br>
-                    <span style="color:#a8ff78;">🐥 碰地 +1 分、🐼 合成額外 +25 分、🐘 登場額外 +88 分！</span>
+                    <span style="color:#ffeb3b;">⚠️當🧨出現碰地板將失敗！；兩顆🧨相撞消除周圍動物！</span><br>
+                    <span style="color:#a8ff78;">🐥碰地+1分、🐼合成額外+25分、🐘登場額外+88分！</span>
                 `;
             } else if (currentMode === 'heart') {
                 orderHint.innerHTML = `
-                    <span style="color:#00ffcc;font-weight:bold;">💖 彩色愛心 Emoji 升級順序：</span><br>
+                    <span style="color:#00ffcc;font-weight:bold;">愛心升級順序：</span><br>
                     ❤️ ➔ 🧡 ➔ 💛 ➔ 💚 ➔ 🩵 ➔ 💙 ➔ 💜 ➔ 🩷<br>
-                    <span style="color:#ffeb3b;">⚠️ 🩵 合成射出 🧨（碰地板死）；兩顆 🧨 相撞消除半徑 30，其餘不動！</span><br>
-                    <span style="color:#ff9ebb;">💘 每次合成額外 +7 分、發射 30% 機率 +3 分、🩷 登場額外 +99 分！</span>
+                    <span style="color:#ffeb3b;">⚠️當🧨出現碰地板將失敗！；兩顆🧨相撞消除周圍愛心！</span><br>
+                    <span style="color:#ff9ebb;">💘每次合成額外+7分、發射30%機率+3分、🩷登場額外+99分！</span>
                 `;
             } else {
                 orderHint.innerHTML = `
-                    <span style="color:#00ffcc;font-weight:bold;">🍎 自訂物理相片升級順序（完整不裁切版）：</span><br>
+                    <span style="color:#00ffcc;font-weight:bold;">水果升級順序：</span><br>
                     草莓 ➔ 青花菜 ➔ 檸檬 ➔ 鳳梨 ➔ 芒果 ➔ 橘子 ➔ 蘋果 ➔ 👑大西瓜<br>
-                    <span style="color:#ffeb3b;">⚠️ 芒果合成射出 🧨（碰地板死）；兩顆 🧨 相撞消除半徑 30 水果，其餘不動！</span>
+                    <span style="color:#ffeb3b;">⚠️當🧨出現碰地板將失敗！；兩顆🧨相撞消除周圍水果！</span>
                 `;
             }
         }
