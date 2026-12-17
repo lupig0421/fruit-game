@@ -59,6 +59,7 @@
         <div id="c-died-overlay" style="display:none;position:fixed;inset:0;width:100vw;height:100vh;background:rgba(130,0,0,0.92);justify-content:center;align-items:center;flex-direction:column;z-index:9999;">
             <h1 style="color:#fff;font-size:72px;margin:0;font-weight:900;letter-spacing:6px;text-shadow:0 6px 18px rgba(0,0,0,0.85);">你死了</h1>
             <p style="color:#ffeb3b;font-size:24px;margin-top:16px;font-weight:bold;" id="c-died-score">最終得分: 0</p>
+            <p style="color:#00ffcc;font-size:20px;margin-top:8px;font-weight:bold;" id="c-died-best">最高得分: 0</p>
             <button onclick="restartCustomChoiceGame()" style="background:#fff;color:#8b0000;border:none;padding:12px 28px;border-radius:26px;font-weight:bold;font-size:18px;cursor:pointer;margin-top:24px;box-shadow:0 6px 14px rgba(0,0,0,0.45);">重新開始</button>
         </div>
     </div>
@@ -90,6 +91,30 @@
         let soundEnabled = true;
         let audioCtx = null;
         let currentMode = 'fruit';
+
+        function getBestScoreKey(mode) {
+            return "mergeGameBestScore_" + mode;
+        }
+
+        function getBestScore(mode) {
+            try {
+                const saved = localStorage.getItem(getBestScoreKey(mode));
+                return saved ? Number(saved) || 0 : 0;
+            } catch (e) {
+                return 0;
+            }
+        }
+
+        function updateBestScoreIfNeeded(mode, currentScore) {
+            const prevBest = getBestScore(mode);
+            if (currentScore > prevBest) {
+                try {
+                    localStorage.setItem(getBestScoreKey(mode), String(currentScore));
+                } catch (e) {}
+                return currentScore;
+            }
+            return prevBest;
+        }
 
         function ensureAudioContext() {
             if (!soundEnabled) return null;
@@ -160,9 +185,11 @@
             isDead = true;
             isMouseDown = false;
             balls = [];
+            const bestScore = updateBestScoreIfNeeded(currentMode, score);
             playGameOverSound();
             setTimeout(() => {
                 document.getElementById('c-died-score').innerText = "最終得分: " + score;
+                document.getElementById('c-died-best').innerText = "最高得分: " + bestScore;
                 diedOverlay.style.display = 'flex';
             }, 300);
         }
