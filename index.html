@@ -675,28 +675,32 @@
             }
 
             const spec = customTheme[levelIndex];
-            ctx.beginPath();
-            ctx.arc(0, 0, b.radius, 0, Math.PI * 2);
-            ctx.fillStyle = b.color || '#444';
-            ctx.fill();
 
             if (spec && spec.emoji) {
+                // 動物與愛心 Emoji 主題保留圓形底色與外框
+                ctx.beginPath();
+                ctx.arc(0, 0, b.radius, 0, Math.PI * 2);
+                ctx.fillStyle = b.color || '#444';
+                ctx.fill();
+
                 ctx.font = `${Math.round(b.radius * 1.25)}px sans-serif`;
                 ctx.textAlign = 'center';
                 ctx.textBaseline = 'middle';
                 ctx.fillText(spec.emoji, 0, 1);
+
+                ctx.beginPath();
+                ctx.arc(0, 0, b.radius, 0, Math.PI * 2);
+                ctx.lineWidth = 2;
+                ctx.strokeStyle = 'rgba(255,255,255,0.35)';
+                ctx.stroke();
             } else {
+                // 水果／自訂相片主題：不畫圓形底色與外框，直接畫去背圖
                 const img = loadedImages[levelIndex];
                 if (img && img.complete && img.naturalWidth > 0) {
-                    ctx.save();
-                    ctx.beginPath();
-                    ctx.arc(0, 0, b.radius - 1, 0, Math.PI * 2);
-                    ctx.clip();
-                    const scale = Math.max((b.radius * 2) / img.naturalWidth, (b.radius * 2) / img.naturalHeight);
+                    const scale = Math.min((b.radius * 2) / img.naturalWidth, (b.radius * 2) / img.naturalHeight);
                     const drawW = img.naturalWidth * scale;
                     const drawH = img.naturalHeight * scale;
                     ctx.drawImage(img, -drawW / 2, -drawH / 2, drawW, drawH);
-                    ctx.restore();
                 } else {
                     ctx.fillStyle = '#fff';
                     ctx.font = `bold ${Math.max(11, Math.round(b.radius * 0.45))}px sans-serif`;
@@ -706,14 +710,8 @@
                 }
             }
 
-            ctx.beginPath();
-            ctx.arc(0, 0, b.radius, 0, Math.PI * 2);
-            ctx.lineWidth = 2;
-            ctx.strokeStyle = 'rgba(255,255,255,0.35)';
-            ctx.stroke();
             ctx.restore();
         }
-
         function drawShooterPreview() {
             if (!isReady || isDead) return;
             const lvl = customTheme[curType];
