@@ -643,9 +643,11 @@
                 if (p.alpha <= 0) particles.splice(i, 1);
             }
 
+            // 警戒線判定：發射超過 800ms 後，球頂部超過警戒線且處於停穩／低速狀態即判定死亡
             for (let i = 0; i < balls.length; i++) {
                 const b = balls[i];
-                if (!b.isSpecialEmoji && b.belowDangerLine && b.settled && (b.y - b.radius < DANGER_LINE_Y)) {
+                const isSlowOrSettled = b.settled || (Math.abs(b.vy) < 1.5 && Math.abs(b.vx) < 1.5);
+                if (!b.isSpecialEmoji && (now - b.born > 800) && isSlowOrSettled && (b.y - b.radius < DANGER_LINE_Y)) {
                     triggerGameOver();
                     return;
                 }
@@ -677,7 +679,6 @@
             const spec = customTheme[levelIndex];
 
             if (spec && spec.emoji) {
-                // 動物與愛心 Emoji 主題保留圓形底色與外框
                 ctx.beginPath();
                 ctx.arc(0, 0, b.radius, 0, Math.PI * 2);
                 ctx.fillStyle = b.color || '#444';
@@ -694,7 +695,6 @@
                 ctx.strokeStyle = 'rgba(255,255,255,0.35)';
                 ctx.stroke();
             } else {
-                // 水果／自訂相片主題：不畫圓形底色與外框，直接畫去背圖
                 const img = loadedImages[levelIndex];
                 if (img && img.complete && img.naturalWidth > 0) {
                     const scale = Math.min((b.radius * 2) / img.naturalWidth, (b.radius * 2) / img.naturalHeight);
@@ -712,6 +712,7 @@
 
             ctx.restore();
         }
+
         function drawShooterPreview() {
             if (!isReady || isDead) return;
             const lvl = customTheme[curType];
@@ -743,7 +744,6 @@
             updatePhysics();
             ctx.clearRect(0, 0, cvs.width, cvs.height);
 
-            // 危險線
             ctx.save();
             ctx.strokeStyle = 'rgba(255, 77, 77, 0.55)';
             ctx.setLineDash([6, 4]);
