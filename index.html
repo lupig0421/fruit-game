@@ -63,19 +63,12 @@
         </div>
     </div>
 
+    <!-- 引入由 Python 產生的 base64Data -->
+    <script src="fruits_data.js"></script>
+
     <script>
     (function() {
-        // 如需內嵌圖片，可將各水果的 data:image/png;base64,... 或圖片路徑填入下方字串
-        const base64Data = {
-            strawberry: "https://raw.githubusercontent.com/lupig0421/fruit-game/main/strawberry.png",
-            lemon: "https://raw.githubusercontent.com/lupig0421/fruit-game/main/lemon.png",
-            apple: "https://raw.githubusercontent.com/lupig0421/fruit-game/main/apple.png",
-            orange: "https://raw.githubusercontent.com/lupig0421/fruit-game/main/orange.png",
-            mango: "https://raw.githubusercontent.com/lupig0421/fruit-game/main/mango.png",
-            broccoli: "https://raw.githubusercontent.com/lupig0421/fruit-game/main/broccoli.png",
-            pineapple: "https://raw.githubusercontent.com/lupig0421/fruit-game/main/pineapple.png",
-            watermelon: "https://raw.githubusercontent.com/lupig0421/fruit-game/main/watermelon.png"
-        };
+        const fallbackData = typeof base64Data !== "undefined" ? base64Data : {};
 
         const cvs = document.getElementById('customChoiceCanvas');
         const ctx = cvs.getContext('2d');
@@ -230,7 +223,7 @@
             imagesLoadedCount = 0;
             baseSpecs.forEach((item, index) => {
                 const img = new Image();
-                img.src = base64Data[item.key] || "";
+                img.src = fallbackData[item.key] || "";
                 img.onload = () => {
                     imagesLoadedCount++;
                     if (imagesLoadedCount === baseSpecs.length) callback();
@@ -644,98 +637,146 @@
 
             for (let i = particles.length - 1; i >= 0; i--) {
                 let p = particles[i];
-                p.x += p.vx; p.y += p.vy; p.alpha -= p.decay;
+                p.x += p.vx;
+                p.y += p.vy;
+                p.alpha -= p.decay;
                 if (p.alpha <= 0) particles.splice(i, 1);
             }
 
             for (let i = 0; i < balls.length; i++) {
                 const b = balls[i];
-                if (!b.isSpecialEmoji && !isDead && b.belowDangerLine && now - b.born > 800 && (b.y - b.radius) < DANGER_LINE_Y) {
+                if (!b.isSpecialEmoji && b.belowDangerLine && b.settled && (b.y - b.radius < DANGER_LINE_Y)) {
                     triggerGameOver();
                     return;
                 }
             }
         }
 
-        function drawBallImageOrFallback(bOrTheme, x, y, radius, angle = 0, alpha = 1) {
+        function drawBall(b, levelIndex) {
             ctx.save();
-            ctx.globalAlpha = alpha;
-            ctx.translate(x, y);
-            ctx.rotate(angle);
-            if (bOrTheme.isSpecialEmoji) {
-                ctx.font = `${Math.round(radius * 1.5)}px sans-serif`;
+            ctx.translate(b.x, b.y);
+            ctx.rotate(b.angle || 0);
+
+            if (b.isSpecialEmoji) {
+                ctx.beginPath();
+                ctx.arc(0, 0, b.radius, 0, Math.PI * 2);
+                ctx.fillStyle = 'rgba(255, 77, 77, 0.25)';
+                ctx.fill();
+                ctx.lineWidth = 2;
+                ctx.strokeStyle = '#ffeb3b';
+                ctx.stroke();
+
+                ctx.font = `${Math.round(b.radius * 1.35)}px sans-serif`;
                 ctx.textAlign = 'center';
                 ctx.textBaseline = 'middle';
-                ctx.fillText(bOrTheme.emoji || SPECIAL_EMOJI, 0, 0);
+                ctx.fillText(b.emoji || SPECIAL_EMOJI, 0, 1);
                 ctx.restore();
                 return;
             }
-            const levelIndex = typeof bOrTheme.level === 'number' ? bOrTheme.level : curType;
-            const themeItem = customTheme[levelIndex];
-            if (themeItem && themeItem.emoji) {
-                ctx.font = `${Math.round(radius * 1.65)}px sans-serif`;
+
+            const spec = customTheme[levelIndex];
+            ctx.beginPath();
+            ctx.arc(0, 0, b.radius, 0, Math.PI * 2);
+            ctx.fillStyle = b.color || '#444';
+            ctx.fill();
+
+            if (spec && spec.emoji) {
+                ctx.font = `${Math.round(b.radius * 1.25)}px sans-serif`;
                 ctx.textAlign = 'center';
                 ctx.textBaseline = 'middle';
-                ctx.fillText(themeItem.emoji, 0, 0);
-                ctx.restore();
-                return;
-            }
-            const img = loadedImages[levelIndex];
-            if (img && img.src !== "") {
-                const fullSize = radius * 2;
-                ctx.drawImage(img, -(fullSize / 2), -(fullSize / 2), fullSize, fullSize);
+                ctx.fillText(spec.emoji, 0, 1);
             } else {
-                ctx.fillStyle = '#fff';
-                ctx.font = `bold ${radius}px sans-serif`;
-                ctx.textAlign = 'center';
-                ctx.textBaseline = 'middle';
-                ctx.fillText(customTheme[levelIndex].name[0], 0, 0);
+                const img = loadedImages[levelIndex];
+                if (img && img.complete && img.naturalWidth > 0) {
+                    ctx.save();
+                    ctx.beginPath();
+                    ctx.arc(0, 0, b.radius - 1, 0, Math.PI * 2);
+                    ctx.clip();
+                    const scale = Math.max((b.radius * 2) / img.naturalWidth, (b.radius * 2) / img.naturalHeight);
+                    const drawW = img.naturalWidth * scale;
+                    const drawH = img.naturalHeight * scale;
+                    ctx.drawImage(img, -drawW / 2, -drawH / 2, drawW, drawH);
+                    ctx.restore();
+                } else {
+                    ctx.fillStyle = '#fff';
+                    ctx.font = `bold ${Math.max(11, Math.round(b.radius * 0.45))}px sans-serif`;
+                    ctx.textAlign = 'center';
+                    ctx.textBaseline = 'middle';
+                    ctx.fillText(spec ? spec.name : '', 0, 0);
+                }
             }
+
+            ctx.beginPath();
+            ctx.arc(0, 0, b.radius, 0, Math.PI * 2);
+            ctx.lineWidth = 2;
+            ctx.strokeStyle = 'rgba(255,255,255,0.35)';
+            ctx.stroke();
+            ctx.restore();
+        }
+
+        function drawShooterPreview() {
+            if (!isReady || isDead) return;
+            const lvl = customTheme[curType];
+            const spawnX = getClampedShooterX(lvl.radius);
+            const angle = getAimAngle(spawnX);
+
+            ctx.save();
+            ctx.strokeStyle = 'rgba(0, 255, 204, 0.45)';
+            ctx.setLineDash([5, 5]);
+            ctx.lineWidth = 2;
+            ctx.beginPath();
+            ctx.moveTo(spawnX, SPAWN_Y);
+            ctx.lineTo(spawnX + Math.cos(angle) * 90, SPAWN_Y + Math.sin(angle) * 90);
+            ctx.stroke();
+            ctx.setLineDash([]);
+
+            drawBall({
+                x: spawnX,
+                y: SPAWN_Y,
+                radius: Math.min(lvl.radius, 28),
+                color: lvl.color,
+                angle: 0,
+                isSpecialEmoji: false
+            }, curType);
             ctx.restore();
         }
 
         function render() {
-            ctx.clearRect(0, 0, 320, 440);
-            ctx.strokeStyle = 'rgba(0, 255, 204, 0.45)';
-            ctx.lineWidth = 2.5;
-            ctx.beginPath(); ctx.moveTo(0, DANGER_LINE_Y); ctx.lineTo(320, DANGER_LINE_Y); ctx.stroke();
+            updatePhysics();
+            ctx.clearRect(0, 0, cvs.width, cvs.height);
 
-            if (isReady && !isDead) {
-                const curLvl = customTheme[curType];
-                const shooterX = getClampedShooterX(curLvl.radius);
-                const aimAngle = getAimAngle(shooterX);
+            // 危險線
+            ctx.save();
+            ctx.strokeStyle = 'rgba(255, 77, 77, 0.55)';
+            ctx.setLineDash([6, 4]);
+            ctx.lineWidth = 1.5;
+            ctx.beginPath();
+            ctx.moveTo(0, DANGER_LINE_Y);
+            ctx.lineTo(cvs.width, DANGER_LINE_Y);
+            ctx.stroke();
+            ctx.restore();
 
-                ctx.save();
-                ctx.strokeStyle = 'rgba(255, 235, 59, 0.45)';
-                ctx.setLineDash([5, 5]);
-                ctx.lineWidth = 1.5;
-                ctx.beginPath();
-                ctx.moveTo(shooterX, SPAWN_Y);
-                ctx.lineTo(shooterX + Math.cos(aimAngle) * 75, SPAWN_Y + Math.sin(aimAngle) * 75);
-                ctx.stroke();
-                ctx.restore();
+            drawShooterPreview();
 
-                drawBallImageOrFallback({ level: curType }, shooterX, SPAWN_Y, curLvl.radius, 0, 0.92);
+            for (let i = 0; i < balls.length; i++) {
+                drawBall(balls[i], balls[i].level);
             }
 
-            balls.forEach(b => {
-                drawBallImageOrFallback(b, b.x, b.y, b.radius, b.angle || 0, 1);
-            });
-
-            particles.forEach(p => {
+            for (let i = 0; i < particles.length; i++) {
+                const p = particles[i];
+                ctx.save();
+                ctx.globalAlpha = Math.max(0, p.alpha);
                 ctx.fillStyle = p.color;
-                ctx.globalAlpha = p.alpha;
-                ctx.beginPath(); ctx.arc(p.x, p.y, p.radius || 2, 0, Math.PI * 2); ctx.fill();
-                ctx.globalAlpha = 1.0;
-            });
+                ctx.beginPath();
+                ctx.arc(p.x, p.y, p.radius, 0, Math.PI * 2);
+                ctx.fill();
+                ctx.restore();
+            }
+
+            requestAnimationFrame(render);
         }
 
-        function gameLoop() {
-            updatePhysics();
-            render();
-            requestAnimationFrame(gameLoop);
-        }
-        gameLoop();
+        requestAnimationFrame(render);
     })();
     </script>
 </body>
